@@ -976,7 +976,7 @@ async function initialize() {
   try {
     const result = await request("ui/initialize", {
       protocolVersion: "2026-01-26",
-      appInfo: { name: "ssh-workbench", version: "0.1.0" },
+      appInfo: { name: "ssh-workbench", version: "0.1.1" },
       appCapabilities: { availableDisplayModes: ["fullscreen"] },
     }, 20000)
     if (state.closed) return

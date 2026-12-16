@@ -21,6 +21,19 @@ test("parseLsLine parses files, directories, and symlinks", () => {
   assert.equal(parseLsLine("Connected to host."), null)
 })
 
+test("parseLsLine decodes sftp octal escapes for non-ASCII names", () => {
+  const file = parseLsLine("-rw-rw-r--    1 devtech devtech 1 Dec 16 08:55 \\346\\265\\213\\350\\257\\225 \\346\\226\\207\\344\\273\\266.txt")
+  assert.equal(file.name, "测试 文件.txt")
+  assert.equal(file.type, "file")
+  const dir = parseLsLine("drwxrwxr-x    2 devtech devtech 4096 Dec 16 08:55 \\344\\270\\255\\346\\226\\207")
+  assert.equal(dir.name, "中文")
+  assert.equal(dir.type, "dir")
+  const link = parseLsLine("lrwxrwxrwx    1 me staff 11 Dec 16 08:56 \\351\\223\\276\\346\\216\\245 -> \\347\\233\\256\\346\\240\\207")
+  assert.equal(link.name, "链接")
+  assert.equal(link.linkTarget, "目标")
+  assert.equal(link.type, "symlink")
+})
+
 test("sftp and shell quoting protect special characters", () => {
   assert.equal(sftpQuote('/tmp/a "b" \\ c'), '"/tmp/a \\"b\\" \\\\ c"')
   assert.equal(sftpQuote("/tmp/normal file"), '"/tmp/normal file"')
