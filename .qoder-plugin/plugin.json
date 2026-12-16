@@ -1,0 +1,8 @@
+{
+  "name": "ssh-workbench",
+  "displayName": "SSH 工作台",
+  "version": "0.1.0",
+  "description": "管理 ~/.ssh/config 主机，打开 macOS Terminal，并在 Qoder 内浏览、编辑远程文件。",
+  "author": { "name": "devtech" },
+  "keywords": ["qoder-plugin", "ssh", "sftp", "terminal"]
+}

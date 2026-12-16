@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH 工作台</title>
+<style>
+:root { color-scheme:light; --bg:#f3f6f4; --surface:#fff; --surface-2:#f7faf8; --text:#15231d; --muted:#64756c; --line:#dbe4de; --accent:#237a5b; --accent-2:#1b6249; --on-accent:#fff; --tint:#e8f3ed; --code:#f0f4f1; --danger:#b23731; --danger-soft:#fbeceb; --warn:#8a5a12; --side-bg:#10231c; --side-text:#e8f1ec; --side-muted:#9cb1a6; --side-line:#243b31; --side-active:#1c3a2e; --shadow:0 24px 64px rgba(8,24,18,.24); }
+:root[data-theme="dark"] { color-scheme:dark; --bg:#0d1411; --surface:#151e19; --surface-2:#19241e; --text:#e7f0ea; --muted:#93a69b; --line:#2a3a32; --accent:#69d3a8; --accent-2:#4cc392; --on-accent:#042016; --tint:#173327; --code:#0f1713; --danger:#ff9b93; --danger-soft:#3a1c1a; --warn:#e8b96d; --side-bg:#0a120e; --side-text:#e8f1ec; --side-muted:#8ea69a; --side-line:#21332a; --side-active:#173126; --shadow:0 24px 64px rgba(0,0,0,.5); }
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; overflow:hidden; }
+body { background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; }
+button,input,textarea { font:inherit; }
+button { color:inherit; }
+[hidden] { display:none !important; }
+.app { position:relative; display:grid; grid-template-columns:276px minmax(0,1fr); height:100vh; height:100dvh; overflow:hidden; background:var(--bg); }
+.sidebar { display:flex; flex-direction:column; min-height:0; background:var(--side-bg); color:var(--side-text); border-right:1px solid var(--side-line); }
+.brand { display:flex; align-items:center; gap:11px; padding:18px 16px 14px; }
+.brand-mark { display:grid; place-items:center; width:38px; height:38px; flex:none; border-radius:11px; background:#1d4433; color:#8be3bb; }
+.brand h1 { margin:0; font-size:16px; line-height:1.25; font-weight:650; letter-spacing:.2px; }
+.brand p { margin:2px 0 0; font-size:12px; color:var(--side-muted); }
+.brand .icon-btn { margin-left:auto; }
+.side-actions { display:flex; gap:8px; padding:0 14px 12px; }
+.search { flex:1; min-width:0; height:38px; padding:0 11px; border-radius:10px; border:1px solid var(--side-line); background:#0c1a14; color:var(--side-text); outline:none; }
+.search::placeholder { color:#789185; }
+.search:focus { border-color:#4a8f72; }
+.host-list { flex:1; min-height:0; overflow:auto; padding:2px 10px 12px; display:flex; flex-direction:column; gap:6px; }
+.host-item { width:100%; display:grid; grid-template-columns:34px minmax(0,1fr); gap:10px; align-items:center; text-align:left; padding:10px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--side-text); cursor:pointer; }
+.host-item:hover { background:#152a21; }
+.host-item[aria-current="true"] { background:var(--side-active); border-color:#2c5945; }
+.host-item:focus-visible { outline:2px solid #6bc69f; outline-offset:1px; }
+.host-avatar { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:#1a3328; color:#86d9b3; font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; }
+.host-main { min-width:0; }
+.host-alias { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.host-target { display:block; margin-top:1px; font-size:12px; color:var(--side-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.side-empty { margin:18px 8px; padding:20px 14px; border:1px dashed var(--side-line); border-radius:12px; text-align:center; color:var(--side-muted); font-size:13px; }
+.side-foot { padding:12px 16px; border-top:1px solid var(--side-line); font-size:11.5px; color:var(--side-muted); line-height:1.5; }
+.main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
+.topbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 18px; background:var(--surface); border-bottom:1px solid var(--line); }
+.host-summary { flex:1; min-width:160px; display:flex; flex-direction:column; }
+.host-summary strong { font-size:16px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.host-summary span { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-actions { display:flex; gap:8px; align-items:center; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:6px 13px; border-radius:9px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-weight:550; cursor:pointer; white-space:nowrap; }
+.btn:hover:not(:disabled) { border-color:var(--accent); }
+.btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn.primary:hover:not(:disabled) { background:var(--accent-2); border-color:var(--accent-2); }
+.btn.ghost { background:transparent; }
+.btn.danger { color:var(--danger); }
+.btn.danger:hover:not(:disabled) { border-color:var(--danger); background:var(--danger-soft); }
+.btn.small { min-height:30px; padding:4px 10px; font-size:12.5px; }
+.btn.on-dark { background:#1c3d30; border-color:#32604c; color:#e9f7f0; }
+.btn.on-dark:hover:not(:disabled) { background:#27513f; border-color:#5aa384; }
+.icon-btn { display:inline-grid; place-items:center; width:34px; height:34px; border-radius:9px; border:1px solid transparent; background:transparent; cursor:pointer; font-size:18px; }
+.icon-btn:hover { background:rgba(127,127,127,.14); }
+.narrow-only { display:none; }
+.scrim { display:none; }
+.empty-state { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px 24px; }
+.empty-art { display:grid; place-items:center; width:68px; height:68px; border-radius:20px; background:var(--tint); color:var(--accent); margin-bottom:16px; }
+.empty-state h2 { margin:0 0 6px; font-size:20px; letter-spacing:-.2px; }
+.empty-state p { margin:0 0 18px; max-width:460px; color:var(--muted); }
+.workspace { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; padding:12px 16px 14px; overflow:hidden; }
+.banner { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 12px; border-radius:11px; border:1px solid #e7c4c1; background:var(--danger-soft); color:var(--text); }
+:root[data-theme="dark"] .banner { border-color:#5c2f2c; }
+.banner-text { flex:1; min-width:200px; font-size:13px; line-height:1.45; }
+.banner-text strong { display:block; color:var(--danger); margin-bottom:2px; }
+.banner-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.browser-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.crumbs { flex:1; min-width:170px; display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:5px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:38px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
+.crumb { border:0; background:transparent; padding:2px 5px; border-radius:5px; cursor:pointer; color:var(--muted); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crumb:hover { background:var(--tint); color:var(--text); }
+.crumb[aria-current="true"] { color:var(--text); font-weight:600; }
+.crumb-sep { color:var(--muted); opacity:.6; }
+.tools { display:flex; gap:6px; flex-wrap:wrap; }
+.browser { flex:1; min-height:0; display:grid; grid-template-columns:minmax(250px,380px) minmax(0,1fr); border:1px solid var(--line); border-radius:15px; overflow:hidden; background:var(--surface); }
+.file-pane { min-width:0; min-height:0; display:flex; flex-direction:column; border-right:1px solid var(--line); background:var(--surface); }
+.pane-status { padding:12px 14px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--line); background:var(--surface-2); }
+.file-list { flex:1; min-height:0; overflow:auto; padding:6px; display:flex; flex-direction:column; gap:2px; }
+.file-item { position:relative; border-radius:9px; }
+.file-item .file-row { padding-right:66px; }
+.file-actions { position:absolute; right:6px; top:50%; transform:translateY(-50%); display:flex; gap:2px; padding:2px; border-radius:7px; background:var(--surface); opacity:0; pointer-events:none; transition:opacity .12s; }
+.file-item:hover .file-actions, .file-item:focus-within .file-actions { opacity:1; pointer-events:auto; }
+.file-item:hover .file-actions { background:var(--surface-2); }
+.file-item.selected .file-actions { background:var(--tint); }
+.file-action { display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+.file-action:hover { background:rgba(127,127,127,.16); color:var(--text); }
+.file-action:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.file-action.danger:hover { color:var(--danger); }
+.file-row { width:100%; display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:9px; padding:8px 9px; border:1px solid transparent; border-radius:9px; background:transparent; text-align:left; cursor:pointer; color:var(--text); }
+.file-row:hover { background:var(--surface-2); }
+.file-row[aria-selected="true"] { background:var(--tint); border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+.file-row:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+.file-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:8px; color:var(--muted); background:var(--surface-2); flex:none; }
+.file-icon.dir { color:#c08a1c; background:color-mix(in srgb, #d9a12e 16%, transparent); }
+.file-icon.code { color:#4582c4; background:color-mix(in srgb, #4582c4 14%, transparent); }
+.file-icon.image { color:#a35fbe; background:color-mix(in srgb, #a35fbe 14%, transparent); }
+.file-icon.archive { color:#b46535; background:color-mix(in srgb, #b46535 14%, transparent); }
+.file-icon.link { color:#2b8f8a; background:color-mix(in srgb, #2b8f8a 14%, transparent); }
+.file-name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:520; }
+.file-meta { display:block; font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.file-size { font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.list-empty, .list-error { margin:16px 10px; padding:22px 14px; border:1px dashed var(--line); border-radius:12px; text-align:center; color:var(--muted); font-size:13px; }
+.list-error strong { display:block; color:var(--text); margin-bottom:4px; }
+.list-error .btn { margin-top:10px; }
+.skeleton { height:46px; border-radius:9px; background:linear-gradient(90deg,var(--surface-2),var(--tint),var(--surface-2)); background-size:200% 100%; animation:shimmer 1.3s linear infinite; }
+@keyframes shimmer { to { background-position:-200% 0; } }
+.viewer { min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--surface-2); overflow:hidden; }
+.viewer-empty, .viewer-loading { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted); padding:28px; text-align:center; }
+.viewer-empty svg { opacity:.55; }
+.viewer-content { flex:1; min-height:0; display:flex; flex-direction:column; }
+.viewer-head { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--surface); }
+.viewer-title { flex:1; min-width:0; display:flex; flex-direction:column; }
+.viewer-title strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; }
+.viewer-title span { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.viewer-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.dirty { font-size:11.5px; color:var(--warn); font-weight:600; white-space:nowrap; }
+.viewer-body { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
+.editor { flex:1; width:100%; min-height:280px; resize:none; border:0; outline:none; padding:16px 18px; background:var(--code); color:var(--text); font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:2; white-space:pre; overflow:auto; }
+.editor:focus { box-shadow:inset 3px 0 0 var(--accent); }
+.code-view { margin:0; padding:16px 18px; background:var(--code); color:var(--text); font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre; tab-size:2; overflow:auto; }
+.image-wrap { flex:1; display:grid; place-items:center; padding:20px; background:repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 50% / 20px 20px; overflow:auto; }
+.image-wrap img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.14); }
+.notice { margin:18px; padding:18px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.notice strong { display:block; margin-bottom:4px; }
+.notice p { margin:0 0 10px; color:var(--muted); }
+.notice.error { border-color:#e7c4c1; }
+:root[data-theme="dark"] .notice.error { border-color:#5c2f2c; }
+.notice.error strong { color:var(--danger); }
+.conflict { margin:12px 14px 0; padding:10px 12px; border-radius:10px; background:var(--danger-soft); border:1px solid #e7c4c1; color:var(--text); font-size:12.5px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+:root[data-theme="dark"] .conflict { border-color:#5c2f2c; }
+.conflict span { flex:1; min-width:160px; }
+.toast { position:absolute; top:70px; right:18px; z-index:60; max-width:min(420px,calc(100% - 36px)); padding:10px 14px; border-radius:10px; background:#10231c; color:#edf7f1; box-shadow:0 10px 30px rgba(0,0,0,.24); font-size:13px; line-height:1.45; border:1px solid #2d5344; }
+.toast[data-kind="error"] { background:#4a1d1a; border-color:#7a3430; color:#ffe9e6; }
+dialog { border:none; padding:0; border-radius:16px; background:var(--surface); color:var(--text); box-shadow:var(--shadow); width:min(92vw,520px); max-height:90vh; }
+dialog::backdrop { background:rgba(6,16,12,.5); backdrop-filter:blur(2px); }
+dialog.small { width:min(92vw,410px); }
+.modal-form { display:flex; flex-direction:column; gap:14px; padding:20px 22px; overflow:auto; max-height:90vh; }
+.modal-head h2 { margin:0; font-size:17px; }
+.modal-head p { margin:3px 0 0; font-size:12.5px; color:var(--muted); }
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.field.span-2 { grid-column:1/-1; }
+.field label { font-size:12.5px; font-weight:600; color:var(--text); }
+.field label .opt { font-weight:400; color:var(--muted); }
+.field input { width:100%; height:38px; padding:0 10px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); color:var(--text); outline:none; }
+.field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.field input:disabled { opacity:.65; }
+.field .hint { font-size:11.5px; color:var(--muted); }
+.form-error { margin:0; padding:8px 10px; border-radius:8px; background:var(--danger-soft); color:var(--danger); font-size:12.5px; }
+.modal-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.modal-actions .left { margin-right:auto; }
+@media (max-width:860px) {
+  .file-actions { opacity:1; pointer-events:auto; background:transparent; }
+  .file-item:hover .file-actions, .file-item.selected .file-actions { background:transparent; }
+  .app { grid-template-columns:1fr; }
+  .sidebar { position:absolute; inset:0 auto 0 0; z-index:40; width:min(86vw,310px); transform:translateX(-102%); transition:transform .2s ease; box-shadow:var(--shadow); }
+  .sidebar.open { transform:none; }
+  .scrim.show { display:block; position:absolute; inset:0; z-index:35; background:rgba(2,10,7,.45); }
+  .narrow-only { display:inline-flex; }
+  .browser { grid-template-columns:1fr; }
+  .viewer { display:none; }
+  .browser.has-file .file-pane { display:none; }
+  .browser.has-file .viewer { display:flex; }
+  .topbar { padding:10px 12px; gap:8px; }
+  .workspace { padding:10px; }
+  .tools .btn { min-height:32px; padding:4px 9px; font-size:12.5px; }
+  .viewer-head { flex-wrap:wrap; }
+  .viewer-title { flex-basis:calc(100% - 44px); }
+  .form-grid { grid-template-columns:1fr; }
+  .field.span-2 { grid-column:auto; }
+}
+@media (max-width:520px) {
+  .top-actions .btn { padding:6px 9px; font-size:12.5px; }
+  .host-summary { flex-basis:100%; order:2; }
+  .topbar { flex-wrap:wrap; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="SSH 主机">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></span>
+      <div><h1>SSH 工作台</h1><p>~/.ssh/config</p></div>
+      <button class="icon-btn narrow-only" id="close-sidebar" aria-label="关闭主机列表">✕</button>
+    </div>
+    <div class="side-actions">
+      <input class="search" id="host-search" type="search" placeholder="搜索主机" aria-label="搜索主机">
+      <button class="btn on-dark" id="add-host">＋ 新建</button>
+    </div>
+    <div class="host-list" id="host-list" aria-label="主机列表"><div class="side-empty">正在读取 ~/.ssh/config…</div></div>
+    <div class="side-foot">密钥或 ssh-agent 主机可直接浏览；密码主机先在终端登录，再点“重试”复用会话。</div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn narrow-only" id="toggle-sidebar" aria-label="打开主机列表">☰</button>
+      <div class="host-summary" id="host-summary"><strong>SSH 工作台</strong><span>选择或新建一台 SSH 主机</span></div>
+      <div class="top-actions">
+        <button class="btn primary" id="open-terminal" disabled>打开终端</button>
+        <button class="btn ghost" id="edit-host" disabled>编辑</button>
+        <button class="btn ghost danger" id="delete-host" disabled>删除</button>
+      </div>
+    </header>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <section class="empty-state" id="empty-state">
+      <div class="empty-art" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></div>
+      <h2 id="empty-title">正在连接工作台…</h2>
+      <p id="empty-text">正在加载 SSH 主机配置。</p>
+      <button class="btn primary" id="empty-add" hidden>新建主机</button>
+    </section>
+    <section class="workspace" id="workspace" hidden>
+      <div class="banner" id="auth-banner" hidden>
+        <div class="banner-text"><strong id="banner-title">无法连接远程主机</strong><span id="banner-message"></span></div>
+        <div class="banner-actions">
+          <button class="btn small primary" id="banner-terminal">打开终端登录</button>
+          <button class="btn small" id="banner-retry">重试</button>
+        </div>
+      </div>
+      <div class="browser-toolbar">
+        <nav class="crumbs" id="crumbs" aria-label="当前远程路径"></nav>
+        <div class="tools">
+          <button class="btn small" id="btn-up" disabled>↑ 上一级</button>
+          <button class="btn small" id="btn-refresh">刷新</button>
+          <button class="btn small" id="btn-upload">上传</button>
+          <button class="btn small" id="btn-new-folder">新建文件夹</button>
+        </div>
+      </div>
+      <div class="browser" id="browser">
+        <div class="file-pane">
+          <div class="pane-status" id="file-status" hidden></div>
+          <div class="file-list" id="file-list" role="listbox" aria-label="远程文件"></div>
+        </div>
+        <div class="viewer" id="viewer" aria-label="文件预览与编辑">
+          <div class="viewer-empty" id="viewer-empty">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            <span>选择左侧文件以预览或编辑</span>
+          </div>
+          <div class="viewer-loading" id="viewer-loading" hidden>正在读取远程文件…</div>
+          <div class="viewer-content" id="viewer-content" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="host-dialog">
+  <form class="modal-form" id="host-form" novalidate>
+    <div class="modal-head"><h2 id="host-form-title">新建 SSH 主机</h2><p>保存后写入 ~/.ssh/config，未涉及的选项保持原样。</p></div>
+    <input type="hidden" id="host-original">
+    <p class="form-error" id="host-error" hidden></p>
+    <div class="form-grid">
+      <div class="field"><label for="host-alias">主机别名 <span class="opt">Host</span></label><input id="host-alias" autocomplete="off" placeholder="prod-web" required><span class="hint">仅字母、数字、点、下划线、连字符</span></div>
+      <div class="field"><label for="host-hostname">主机地址 <span class="opt">HostName</span></label><input id="host-hostname" autocomplete="off" placeholder="192.168.1.10"></div>
+      <div class="field"><label for="host-user">用户名 <span class="opt">User</span></label><input id="host-user" autocomplete="off" placeholder="root"></div>
+      <div class="field"><label for="host-port">端口 <span class="opt">Port</span></label><input id="host-port" type="number" min="1" max="65535" placeholder="22"></div>
+      <div class="field span-2"><label for="host-identity">私钥路径 <span class="opt">IdentityFile</span></label><input id="host-identity" autocomplete="off" placeholder="~/.ssh/id_ed25519"></div>
+      <div class="field span-2"><label for="host-proxy">跳板机 <span class="opt">ProxyJump</span></label><input id="host-proxy" autocomplete="off" placeholder="bastion 或 user@jump:22"></div>
+    </div>
+    <div class="modal-actions"><button type="button" class="btn ghost" id="host-cancel">取消</button><button type="submit" class="btn primary" id="host-save">保存主机</button></div>
+  </form>
+</dialog>
+
+<dialog id="upload-dialog">
+  <form class="modal-form" id="upload-form" novalidate>
+    <div class="modal-head"><h2>上传文件</h2><p id="upload-target-hint">上传到当前远程目录</p></div>
+    <p class="form-error" id="upload-error" hidden></p>
+    <div class="field">
+      <label for="upload-path">本机文件路径</label>
+      <input id="upload-path" autocomplete="off" placeholder="/Users/you/file.txt" required>
+      <span class="hint">也可粘贴绝对路径或 ~/ 开头的路径。</span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost left" id="upload-pick" hidden>选择本地文件…</button>
+      <button type="button" class="btn ghost" id="upload-cancel">取消</button>
+      <button type="submit" class="btn primary" id="upload-submit">上传</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="input-dialog" class="small">
+  <form class="modal-form" id="input-form" novalidate>
+    <div class="modal-head"><h2 id="input-title">新建文件夹</h2><p id="input-desc"></p></div>
+    <p class="form-error" id="input-error" hidden></p>
+    <div class="field"><label for="input-value" id="input-label">名称</label><input id="input-value" autocomplete="off" required></div>
+    <div class="modal-actions"><button type="button" class="btn ghost" id="input-cancel">取消</button><button type="submit" class="btn primary" id="input-submit">确定</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="small">
+  <form class="modal-form" id="confirm-form">
+    <div class="modal-head"><h2 id="confirm-title">确认操作</h2><p id="confirm-desc"></p></div>
+    <div class="modal-actions"><button type="button" class="btn ghost" id="confirm-cancel">取消</button><button type="submit" class="btn danger" id="confirm-ok">确认删除</button></div>
+  </form>
+</dialog>
+
+<script>/* APP_SCRIPT */</script>
+</body>
+</html>
